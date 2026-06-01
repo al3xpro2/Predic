@@ -1,22 +1,32 @@
 import subprocess
 import time
+import os
+import sys
 from pyngrok import ngrok
 
 def iniciar_app():
     print("👨‍🍳 Entrenando el modelo en la cocina (src/train.py)...")
-    subprocess.run(["python", "src/train.py"])
+    # Usamos sys.executable para asegurar compatibilidad en Windows/Mac/Linux
+    subprocess.run([sys.executable, "src/train.py"])
     
-    # IMPORTANTE: Pega tu token real entre las comillas en la línea de abajo
-    ngrok.set_auth_token("3ENx0cEAJCj21AMfLIoUdxoSxfQ_6N6nr1MwyD7EjMQ34Der1") 
+    # IMPORTANTE: Obtenemos el token desde las variables de entorno por seguridad
+    token = os.getenv("NGROK_TOKEN")
+    if token:
+        ngrok.set_auth_token(token)
+    else:
+        print("⚠️ Advertencia: No se encontró el token de Ngrok en las variables de entorno.")
+        print("Recuerda configurarlo en tu terminal antes de correr este script.")
     
     print("🏪 Abriendo el salón (Streamlit)...")
     port = 8501
-    # Iniciamos Streamlit en un proceso de fondo
-    streamlit_process = subprocess.Popen(["py", "-m", "streamlit", "run", "app/app.py", "--server.port", str(port)])
+    
+    # Iniciamos Streamlit en un proceso de fondo de manera multiplataforma
+    streamlit_process = subprocess.Popen([sys.executable, "-m", "streamlit", "run", "app/app.py", "--server.port", str(port)])
+    
     # Le damos 3 segundos para que cargue bien
     time.sleep(3) 
     
-    # Llamamos al repartidor (Ngrok) para que nos dé una URL pública
+    # Llamamos a Ngrok para que nos dé una URL pública
     public_url = ngrok.connect(port).public_url
     
     print("\n" + "="*60)
